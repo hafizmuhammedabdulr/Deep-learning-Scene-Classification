@@ -1,5 +1,3 @@
-# Deep-learning-Scene-Classification
-Deep learning for 15-category scene recognition using custom CNNs, AlexNet transfer learning, PyTorch and Grad-CAM, achieving 87.24% test accuracy in checkpoint evaluation.
 # Deep Learning Scene Classification
 
 A computer vision project for classifying natural and indoor scenes into 15 categories using Convolutional Neural Networks (CNNs) and transfer learning.
