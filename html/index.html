@@ -1,0 +1,168 @@
+<html>
+<head>
+<title>ENSE 812 — Assignment 6: Deep Learning</title>
+<link href="https://fonts.googleapis.com/css?family=Nunito:300|Crimson+Text|Droid+Sans+Mono" rel='stylesheet' type='text/css'>
+<link rel="stylesheet" title="Default" href="styles/github.css">
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.3.2/jquery.min.js"></script>
+
+<link rel="stylesheet" href="highlighting/styles/default.css">
+<script src="highlighting/highlight.pack.js"></script>
+
+<style type="text/css">
+body {
+	margin: 0px;
+	width: 100%;
+	font-family: 'Crimson Text', serif;
+	font-size: 20px;
+	background: #fcfcfc;
+}
+h1 {
+	font-family: 'Nunito', sans-serif;
+	font-weight: normal;
+	font-size: 28px;
+	margin: 25px 0px 0px 0px;
+	text-transform: lowercase;
+
+}
+
+h2 {
+	font-family: 'Nunito', sans-serif;
+	font-weight: normal;
+	font-size: 32px;
+	margin: 15px 0px 35px 0px;
+	color: #333;
+	word-spacing: 3px;
+}
+
+h3 {
+	font-family: 'Nunito', sans-serif;
+	font-weight: normal;
+	font-size: 26px;
+	margin: 10px 0px 10px 0px;
+	color: #333;
+	word-spacing: 2px;
+}
+h4 {
+	font-family: 'Nunito', sans-serif;
+	font-weight: normal;
+	font-size: 22px;
+	margin: 10px 0px 10px 0px;
+	color: #333;
+	word-spacing: 2px;
+}
+
+h5 {
+	font-family: 'Nunito', sans-serif;
+	font-weight: normal;
+	font-size: 18px;
+	margin: 10px 0px 10px 0px;
+	color: #111;
+	word-spacing: 2px;
+}
+
+p, li {
+	color: #444;
+}
+
+a {
+	color: #DE3737;
+}
+
+.container {
+	margin: 0px auto 0px auto;
+	width: 1160px;
+}
+
+#header {
+	background: #333;
+	width: 100%;
+}
+
+#headersub {
+	color: #ccc;
+	width: 960px;
+	margin: 0px auto 0px auto;
+	padding: 20px 0px 20px 0px;
+}
+
+.chart {
+	width: 480px;
+}
+.lol {
+	font-size: 16px;
+	color: #888;
+	font-style: italic;
+}
+.sep {
+	height: 1px;
+	width: 100%;
+	background: #999;
+	margin: 20px 0px 20px 0px;
+}
+.footer{
+	font-size: 16px;
+}
+.latex {
+	width: 100%;
+}
+
+.latex img {
+	display: block;
+	margin: 0px auto 0px auto;
+}
+
+pre {
+	font-family: 'Droid Sans Mono';
+	font-size: 14px;
+}
+
+table td {
+  text-align: center;
+  vertical-align: middle;
+}
+
+table td img {
+  text-align: center;
+  vertical-align: middle;
+}
+
+#contents a {
+}
+</style>
+<script type="text/javascript">
+    hljs.initHighlightingOnLoad();
+</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>.container{width:92%;max-width:1160px;margin:auto;padding-bottom:40px}#headersub{width:92%;max-width:1160px}h1{text-transform:none}table{border-collapse:collapse;width:100%;font-size:17px;margin:16px 0}th,td{border:1px solid #ccc;padding:8px}th{background:#eee}figure{margin:24px 0}figure img{max-width:100%;height:auto;display:block;margin:auto}figcaption{font-size:16px;color:#555;margin-top:8px}.eq{background:#f0f0f0;padding:12px;overflow-wrap:anywhere}h2{margin-top:35px;margin-bottom:15px}</style></head>
+<body>
+<div id="header" >
+<div id="headersub">
+<h1>Hafiz Muhammad Abdul Rehman</h1>
+</div>
+</div>
+<div class="container">
+
+<h2>Assignment 6: Deep Learning</h2><p>ENSE 812 · 15-scene recognition · CPU experiments in Windows WSL Ubuntu</p><h2>1. Introduction and dataset</h2><p>Deep learning learns representations through successive trainable transformations. Unlike hand-engineered SIFT or bag-of-words pipelines, a convolutional neural network (CNN) jointly learns filters and a classifier by minimizing classification loss. Early filters respond to local edges and textures; deeper layers combine responses into more complex spatial patterns. Features are therefore optimized for the task rather than specified manually.</p><p>The supplied 15-scene dataset contains 1,500 training images (100 per category) and 2,985 test images. The test partition has unequal class frequencies. The trainer calls this partition validation; no separate independent holdout was used. All main runs used CPU, PyTorch 2.14.1+cpu, six CPU threads and seed 0. Top-1 accuracy is the fraction of images whose highest-scoring class is correct; Top-5 counts the correct label among the five highest scores.</p><h2>2. Part 0 — Baseline CNN</h2><p>Images were resized and center-cropped to 64 × 64, converted to one grayscale channel and scaled to tensors. No mirroring, normalization, dropout or batch normalization was used. The feature extractor consists of a convolution with ten 9 × 9 kernels, stride 1, no padding and no bias, followed by 7 × 7 max pooling with stride 7 and ReLU. A final convolution with fifteen 8 × 8 kernels and bias produces one score per class.</p><div class="eq">1 × 64 × 64 → 10 × 56 × 56 → 10 × 8 × 8 → 15 × 1 × 1</div><p>Parameter count: 10 × 9² + 15 × 10 × 8² + 15 = 10,425. Training used cross-entropy, SGD, learning rate 0.01, momentum 0.9, weight decay 0.0005, batch size 50, 100 epochs and StepLR (step 60, factor 0.1).</p><div class="eq">Cross-entropy: L = −z<sub>y</sub> + log(Σ<sub>j</sub> exp(z<sub>j</sub>)), where z denotes logits and y the correct class.</div><p>Best reported test accuracy was <b>36.315%</b>. Training loss fell from 2.708618 to 0.420065, but test loss rose from 2.707511 to 3.069365 after reaching a minimum of 2.167407 at epoch index 18. This divergence indicates substantial overfitting. Total runtime was not recorded.</p>
+<figure><img src="part0_visdom.png" alt="Figure 1. Baseline Visdom loss, learning rate, Top-1 and Top-5 curves."><figcaption>Figure 1. Baseline Visdom loss, learning rate, Top-1 and Top-5 curves.</figcaption></figure>
+<h2>3. Part 1 — Improved CNN</h2><h3>3.1 Jittering and normalization</h3><p>Training images were horizontally mirrored with probability 0.5 before tensor conversion. For width W, a mirrored pixel at (x,y) comes from (W−1−x,y). This label-preserving augmentation varies scene layout and discourages memorization of fixed orientations. Test images are never randomly flipped.</p><div class="eq">x′ = (x − μ<sub>train</sub>) / σ<sub>train</sub></div><p>The training mean 0.45579668 and standard deviation 0.23624939 were used for both partitions. Centering and scaling improve input conditioning; using training statistics avoids defining the transformation from test data. The starter utility also computed test statistics, but they were not used for normalization.</p><h3>3.2 Sequential architecture and layer operations</h3><p>A sequential network passes each layer's output into the next layer. The feature extractor builds spatial representations; the classifier maps them to class logits. Conv2d uses shared weights to detect local patterns. For output channel k, the convolution is a weighted sum of input neighborhoods across channels plus bias. Output spatial size is floor((N + 2P − K)/S) + 1 for kernel K, padding P and stride S (dilation 1). MaxPool selects the largest response in each window, reducing spatial resolution and sensitivity to small shifts. ReLU computes max(0,x), introducing nonlinearity.</p><p>Batch normalization standardizes each channel using batch mean and variance during training, then applies learned scale γ and shift β. At evaluation it uses running statistics. This improves optimization stability. Dropout randomly removes activations during training, discouraging co-adaptation; retained activations are scaled by 1/(1−p). It is disabled during evaluation.</p><div class="eq">BN(x) = γ(x−μ<sub>B</sub>)/√(σ²<sub>B</sub>+ε) + β; dropout(x) = m x/(1−p), m ~ Bernoulli(1−p).</div>
+<table><thead><tr><th>Stage</th><th>Operation</th><th>Output C × H × W</th><th>Parameters</th></tr></thead><tbody><tr><td>Input</td><td>Grayscale</td><td>1 × 64 × 64</td><td>0</td></tr><tr><td>Block 1</td><td>Conv 5×5, stride 2, pad 2; BN; ReLU; pool 2×2</td><td>16 × 16 × 16</td><td>432</td></tr><tr><td>Block 2</td><td>Conv 3×3, stride 1, pad 1; BN; ReLU; pool 2×2</td><td>32 × 8 × 8</td><td>4,672</td></tr><tr><td>Block 3</td><td>Conv 3×3, stride 1, pad 1; BN; pool 2×2; ReLU</td><td>64 × 4 × 4</td><td>18,560</td></tr><tr><td>Dropout</td><td>p = 0.5</td><td>64 × 4 × 4</td><td>0</td></tr><tr><td>Classifier</td><td>Conv 4×4, stride 1, no padding</td><td>15 × 1 × 1</td><td>15,375</td></tr><tr><td>Total</td><td></td><td></td><td>39,039</td></tr></tbody></table>
+<p>All feature convolutions omit bias; the classifier includes bias. Convolution weights were initialized with mean zero and standard deviation 0.01, biases zero, and BN scales one and shifts zero. The deeper network increases representational capacity while early striding and pooling keep CPU cost low. The final convolution collapses the spatial grid to 15 logits. The forward-pass audit verified a batch of 50 produces 50 × 15 finite scores. Training retained the baseline optimizer and 100-epoch schedule.</p><h3>3.3 Results</h3><p>Best reported accuracy was <b>67.839%</b> at epoch index 88, exceeding 50% by 17.839 percentage points and improving on Part 0 by 31.524 points. Training loss fell from 2.692375 to 0.139069; test loss fell from 2.842863 to 1.160425, reaching 1.139922 at index 66. The later training/test accuracy gap indicates residual overfitting, but test loss is much more stable than in Part 0.</p><p>Runtime was estimated, not directly timed: the best and final checkpoint timestamps differ by 24.93 seconds across 11 epochs, implying approximately 2.27 seconds per epoch or 3.78 minutes for 100 epochs if the rate remained constant. This suggests the 10-minute target was met but does not establish exact total runtime. All improvements were evaluated jointly; no completed isolated ablation establishes the individual contribution of each change.</p>
+<figure><img src="part1_visdom.png" alt="Figure 2. Improved CNN Visdom curves."><figcaption>Figure 2. Improved CNN Visdom curves.</figcaption></figure>
+<h2>4. Part 2 — Fine-tuning AlexNet</h2><p>Fine-tuning adapts a pretrained network to a new task instead of learning all weights from scratch. ImageNet-pretrained AlexNet provides reusable visual features. Its original 4096-to-1000 final linear layer was replaced by a 4096-to-15 layer with weights initialized from a zero-mean normal distribution with standard deviation 0.01 and zero bias. The preceding pretrained layers were retained. Input images were resized and center-cropped to 224 × 224, represented in three channels, and normalized with training mean 0.45586014 and standard deviation 0.24808612 per channel. Training used horizontal flipping with probability 0.5; testing did not. These dataset statistics, rather than ImageNet normalization constants, were used in this experiment.</p><p>AlexNet contains five convolutional layers, adaptive pooling to 6 × 6, and a classifier with linear dimensions 9216 → 4096 → 4096 → 15, ReLU and dropout. The last three classifier modules contain two linear layers and one ReLU. Only the two linear layers were optimized. Explicitly disabling gradients for the other parameters reduced unnecessary backward computation without changing the optimizer's selected layers.</p><div class="eq">Trainable parameters = (4096 × 4096 + 4096) + (4096 × 15 + 15) = 16,842,767.</div><p>Total parameters: 57,065,295; frozen: 40,222,528 (70.49%); trainable: 29.51%. Training used SGD, learning rate 0.001, momentum 0.9, weight decay 0.0005, batch size 10, four epochs and StepLR step 10, factor 0.1. Learning rate stayed constant over four epochs.</p>
+<table><thead><tr><th>Epoch (one-based)</th><th>Train loss</th><th>Test loss</th></tr></thead><tbody><tr><td>1</td><td>0.161349</td><td>0.455086</td></tr><tr><td>2</td><td>0.147046</td><td>0.433972</td></tr><tr><td>3</td><td>0.134102</td><td>0.444614</td></tr><tr><td>4</td><td>0.109574</td><td>0.448159</td></tr></tbody></table>
+<p>The timed training call took 257.09 seconds (4.28 minutes), including trainer initialization and epoch evaluations, excluding initial model download and dataset preparation. The trainer returned 86.064%, while the saved best checkpoint (epoch index 2) recorded 87.2362%. Independent evaluation of that checkpoint on all 2,985 test images reproduced 2,604 correct and 381 incorrect predictions, or <b>87.2362%</b>, in 20.71 seconds. The cause of the trainer/checkpoint discrepancy has not been established. Both values exceed 80%; the checkpoint result is used for the following diagnostic analysis. Training loss declined while test loss reached its minimum at epoch 2 and then rose slightly.</p>
+<figure><img src="part2_visdom.png" alt="Figure 3. AlexNet Visdom curves for the timed four-epoch run."><figcaption>Figure 3. AlexNet Visdom curves for the timed four-epoch run.</figcaption></figure>
+<h2>5. Experimental comparison</h2>
+<table><thead><tr><th>Model</th><th>Best reported / verified accuracy</th><th>Epochs</th><th>Parameters</th><th>CPU duration</th></tr></thead><tbody><tr><td>Baseline</td><td>36.315%</td><td>100</td><td>10,425</td><td>Not recorded</td></tr><tr><td>Improved CNN</td><td>67.839%</td><td>100</td><td>39,039</td><td>~3.78 min (estimated)</td></tr><tr><td>AlexNet</td><td>87.2362% (checkpoint); 86.064% (trainer)</td><td>4</td><td>57,065,295</td><td>4.28 min (measured)</td></tr></tbody></table>
+<p>The improved CNN gains 31.524 percentage points over the baseline. The verified AlexNet checkpoint gains 19.3972 points over Part 1 and 50.9212 points over Part 0. Transfer learning provides the strongest observed result in fewer epochs. The test partition was evaluated during training, so these best-epoch results are not independent estimates of generalization to new datasets.</p><h2>6. Extra-credit visualizations and evaluation</h2><h3>6.1 First-layer filters</h3><p>The 64 RGB kernels have shape 64 × 3 × 11 × 11. Each is independently rescaled for display. Filters 4 and 23 show horizontal patterns, 10 and 28 vertical patterns, 7 and 42 diagonal patterns, and 22 and 38 localized color patterns. These are inherited ImageNet filters, not newly learned scene-specific filters.</p>
+<figure><img src="ec1_alexnet_filters.png" alt="Figure 4. All 64 pretrained first-layer filters."><figcaption>Figure 4. All 64 pretrained first-layer filters.</figcaption></figure>
+<h3>6.2 Feature maps</h3><p>Forward hooks captured eight pre-ReLU convolutional responses per layer for one test image. Spatial sizes decrease from 55 × 55 to 27 × 27 and then 13 × 13 in the final three convolutions. Early maps retain recognizable edges and textures; later maps are coarser and more selective. Each channel has independent display scaling, so colors cannot be compared quantitatively across channels.</p>
+<figure><img src="ec2_feature_maps.png" alt="Figure 5. Forty feature maps across five convolutional layers."><figcaption>Figure 5. Forty feature maps across five convolutional layers.</figcaption></figure>
+<h3>6.3 Grad-CAM</h3><p>For predicted class c, gradients of its logit with respect to the last convolutional block's post-ReLU activations A are spatially averaged to obtain channel weights. The positive weighted sum is upsampled and normalized for visualization.</p><div class="eq">α<sub>k</sub><sup>c</sup> = (1/Z) Σ<sub>i,j</sub> ∂z<sub>c</sub>/∂A<sub>ij</sub><sup>k</sup>; CAM = ReLU(Σ<sub>k</sub> α<sub>k</sub><sup>c</sup>A<sup>k</sup>).</div><p>The first test image from each of six selected categories was examined. All six were correctly classified: bedroom (99.90%), forest (100.00% rounded), highway (99.52%), kitchen (98.97%), mountain (100.00% rounded) and street (63.94%). The bed, kitchen appliances and mountain peak receive strong responses; forest boundary responses may reflect peripheral texture or boundary effects. These maps are approximate explanations, not proof of causal reasoning. Softmax confidence is not calibrated probability of correctness.</p>
+<figure><img src="ec3_gradcam.png" alt="Figure 6. Original images, Grad-CAM heatmaps and overlays."><figcaption>Figure 6. Original images, Grad-CAM heatmaps and overlays.</figcaption></figure>
+<h3>6.4 Confusion matrix and class-wise evaluation</h3><p>Rows represent actual classes and columns predicted classes. Each row is normalized by its support; diagonal entries are class recall. Precision = TP/(TP+FP), recall = TP/(TP+FN), F1 = 2PR/(P+R). Overall accuracy is 87.2362%; macro precision, recall and F1 are 86.37%, 86.78% and 86.50%; weighted values are 87.25%, 87.24% and 87.18%.</p>
+<table><thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr></thead><tbody><tr><td>bedroom</td><td>0.7692</td><td>0.7759</td><td>0.7725</td><td>116</td></tr><tr><td>coast</td><td>0.8717</td><td>0.8885</td><td>0.8800</td><td>260</td></tr><tr><td>forest</td><td>0.9342</td><td>0.9342</td><td>0.9342</td><td>228</td></tr><tr><td>highway</td><td>0.8765</td><td>0.8875</td><td>0.8820</td><td>160</td></tr><tr><td>industrial</td><td>0.8659</td><td>0.7346</td><td>0.7949</td><td>211</td></tr><tr><td>insidecity</td><td>0.8667</td><td>0.8750</td><td>0.8708</td><td>208</td></tr><tr><td>kitchen</td><td>0.7458</td><td>0.8000</td><td>0.7719</td><td>110</td></tr><tr><td>livingroom</td><td>0.7514</td><td>0.7354</td><td>0.7433</td><td>189</td></tr><tr><td>mountain</td><td>0.9146</td><td>0.9380</td><td>0.9261</td><td>274</td></tr><tr><td>office</td><td>0.8333</td><td>0.9130</td><td>0.8714</td><td>115</td></tr><tr><td>opencountry</td><td>0.8567</td><td>0.8484</td><td>0.8525</td><td>310</td></tr><tr><td>store</td><td>0.9034</td><td>0.8698</td><td>0.8863</td><td>215</td></tr><tr><td>street</td><td>0.9297</td><td>0.8958</td><td>0.9125</td><td>192</td></tr><tr><td>suburb</td><td>0.9257</td><td>0.9716</td><td>0.9481</td><td>141</td></tr><tr><td>tallbuilding</td><td>0.9101</td><td>0.9492</td><td>0.9293</td><td>256</td></tr></tbody></table>
+<p>Suburb achieved the highest recall (97.16%, 137/141); industrial the lowest (73.46%, 155/211). Five categories exceeded 90% recall and twelve reached at least 80%. The most frequent confusion was opencountry → coast (26 images, 8.39% of opencountry examples), plausibly due to shared horizons and open landscape textures.</p>
+<figure><img src="ec4_confusion_matrix.png" alt="Figure 7. Row-normalized confusion matrix for the verified AlexNet checkpoint."><figcaption>Figure 7. Row-normalized confusion matrix for the verified AlexNet checkpoint.</figcaption></figure>
+<h3>6.5 Correct and incorrect predictions</h3><p>Eight correct and eight incorrect predictions were randomly sampled separately with seed 0. The balanced display is not an estimate of overall accuracy. Indoor confusion includes livingroom → kitchen and livingroom → store; outdoor confusion includes mountain ↔ opencountry and opencountry → coast. Urban confusion includes street → industrial and industrial → highway. Shared textures and structures may explain these errors. The incorrect livingroom → store prediction has 98.49% confidence, demonstrating that high softmax confidence does not ensure correctness.</p>
+<figure><img src="ec5_prediction_analysis.png" alt="Figure 8. Eight correct (green) and eight incorrect (red) predictions."><figcaption>Figure 8. Eight correct (green) and eight incorrect (red) predictions.</figcaption></figure>
+<h3>6.6 Contribution to accuracy</h3><p>Part 1 exceeds the 65% scratch-network extra-credit threshold by 2.839 percentage points. AlexNet does not exceed 90%. The five post-training diagnostic experiments use the same checkpoint and do not update weights; they therefore do not improve classification accuracy (87.2362% before and after these analyses, with no model modification). Their contribution is interpretability and detailed error analysis. Extra-credit awards are subject to the instructor's evaluation.</p><h2>7. Limitations and conclusion</h2><p>Part 1 changes were tested jointly rather than in isolated completed ablations. Its total runtime is estimated, and the baseline runtime was not recorded. AlexNet's timed run meets both the 80% accuracy and ten-minute CPU targets, but the discrepancy between its trainer return and checkpoint accuracy remains unresolved. Best-epoch selection on the supplied test partition limits independent generalization claims. The diagnostic images cover selected examples and do not establish causal explanations. A compatibility change replaced a tensor view with reshape in the starter accuracy utility to handle non-contiguous tensors in the installed PyTorch version.</p><p>Overall, augmentation, normalization, deeper convolutional processing and regularization jointly improved the scratch CNN substantially. Transfer learning yielded the strongest verified checkpoint accuracy, with a measured training time well below the CPU limit. The class-wise and visual analyses identify remaining ambiguities between related scene categories and show why accuracy alone is insufficient for understanding model behavior.</p><div class="sep"></div><p class="footer">ENSE 812 · Assignment 6 · Deep Learning</p></div></body></html>
